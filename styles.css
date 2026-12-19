@@ -1,0 +1,27 @@
+/* VaultSync Web 样式 / Styles — 无外部字体与资源 / no external fonts or assets */
+:root { color-scheme: light dark; --accent: #2563eb; --border: #8884; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  margin: 0 auto; max-width: 720px; padding: 16px; line-height: 1.55; }
+header h1 { margin: 8px 0 4px; }
+.sub { opacity: .75; margin-top: 0; }
+.card { border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 16px 0; }
+label { display: block; margin: 10px 0; font-size: 14px; }
+input, select, textarea { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid var(--border);
+  border-radius: 10px; font-size: 16px; background: transparent; color: inherit; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row.between { justify-content: space-between; }
+.row input { flex: 1; }
+button { padding: 10px 16px; border: 1px solid var(--border); border-radius: 10px;
+  background: transparent; color: inherit; cursor: pointer; font-size: 15px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.hint { font-size: 13px; opacity: .75; }
+.msg { font-size: 14px; min-height: 1.2em; }
+.hidden { display: none !important; }
+#entry-list { list-style: none; padding: 0; }
+#entry-list li { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+#entry-list .name { font-weight: 600; }
+#entry-list .meta { font-size: 13px; opacity: .75; word-break: break-all; }
+#entry-list .actions { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+#entry-list .actions button { padding: 5px 10px; font-size: 13px; }
+footer { font-size: 13px; opacity: .75; margin: 24px 0; }

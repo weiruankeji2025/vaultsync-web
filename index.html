@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 严格 CSP：禁止一切外部资源，杜绝第三方脚本窃取主密码
+     Strict CSP: no external resources, so no third-party script can steal the master password -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https:; base-uri 'none'; form-action 'none'">
+<title>VaultSync Web · 密码同步助手 / Password Sync</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>🔐 VaultSync Web</h1>
+  <p class="sub">端到端加密密码同步 · 主密码永不离开你的设备<br>
+  End-to-end encrypted password sync · Your master password never leaves your device</p>
+</header>
+
+<main>
+  <!-- 解锁 / Unlock -->
+  <section id="unlock-view" class="card">
+    <h2>解锁保险库 / Unlock vault</h2>
+    <label>主密码 / Master password
+      <input type="password" id="master-password" autocomplete="current-password" placeholder="至少 12 位 / At least 12 characters">
+    </label>
+    <div class="row">
+      <button id="btn-unlock" class="primary">解锁 / Unlock</button>
+      <button id="btn-create">新建保险库 / Create new vault</button>
+    </div>
+    <p class="hint">首次使用点「新建保险库」；已有同步数据时，先在下方同步区拉取，再解锁。
+    First time? Create a new vault. If you already have synced data, pull it below first, then unlock.</p>
+    <p id="unlock-msg" class="msg"></p>
+  </section>
+
+  <!-- 同步 / Sync -->
+  <section id="sync-view" class="card">
+    <h2>同步 / Sync</h2>
+    <p class="hint">同步的永远只是密文。任选一种方式：GitHub Gist、WebDAV（坚果云/Nextcloud 等）、或导出加密文件手动同步。
+    Only ciphertext is ever synced. Pick one: GitHub Gist, WebDAV (Nutstore/Nextcloud…), or an encrypted file.</p>
+    <label>方式 / Method
+      <select id="sync-method">
+        <option value="gist">GitHub Gist（私有 / secret）</option>
+        <option value="webdav">WebDAV</option>
+        <option value="file">加密文件 / Encrypted file</option>
+      </select>
+    </label>
+    <div id="sync-gist" class="sync-fields">
+      <label>GitHub Token（仅 gist 权限，仅存本机会话）
+        <input type="password" id="gist-token" placeholder="ghp_… / github_pat_…"></label>
+      <label>Gist ID（首次推送后自动填入 / filled after first push）
+        <input type="text" id="gist-id" placeholder="留空则新建 / empty = create"></label>
+    </div>
+    <div id="sync-webdav" class="sync-fields hidden">
+      <label>WebDAV 文件地址 / File URL
+        <input type="url" id="dav-url" placeholder="https://dav.example.com/vaultsync.json"></label>
+      <label>用户名 / Username <input type="text" id="dav-user"></label>
+      <label>密码或应用密码 / Password <input type="password" id="dav-pass"></label>
+    </div>
+    <div id="sync-file" class="sync-fields hidden">
+      <label>导入加密文件 / Import encrypted file
+        <input type="file" id="import-file" accept=".json,application/json"></label>
+    </div>
+    <div class="row">
+      <button id="btn-pull">⬇ 拉取 / Pull</button>
+      <button id="btn-push" class="primary">⬆ 推送 / Push</button>
+      <button id="btn-export">导出加密文件 / Export</button>
+    </div>
+    <p id="sync-msg" class="msg"></p>
+  </section>
+
+  <!-- 保险库 / Vault -->
+  <section id="vault-view" class="card hidden">
+    <div class="row between">
+      <h2>我的密码 / My passwords</h2>
+      <button id="btn-lock">锁定 / Lock</button>
+    </div>
+    <input type="search" id="search" placeholder="搜索名称、账号、网址 / Search name, username, URL">
+    <ul id="entry-list"></ul>
+    <h3 id="editor-title">添加条目 / Add entry</h3>
+    <label>名称 / Name <input type="text" id="f-name" placeholder="如 GitHub"></label>
+    <label>网址 / URL <input type="url" id="f-url" placeholder="https://…"></label>
+    <label>账号 / Username <input type="text" id="f-username" autocomplete="off"></label>
+    <label>密码 / Password
+      <span class="row">
+        <input type="text" id="f-password" autocomplete="off">
+        <button id="btn-gen" type="button">生成 / Generate</button>
+      </span>
+    </label>
+    <label>备注 / Notes <textarea id="f-notes" rows="2"></textarea></label>
+    <div class="row">
+      <button id="btn-save-entry" class="primary">保存条目 / Save entry</button>
+      <button id="btn-cancel-edit" class="hidden">取消编辑 / Cancel</button>
+    </div>
+    <p class="hint">修改后记得点上方「推送」同步到其他设备。5 分钟无操作自动锁定。
+    After changes, press Push above to sync. Auto-locks after 5 minutes idle.</p>
+    <p id="vault-msg" class="msg"></p>
+  </section>
+</main>
+
+<footer>
+  <p>零知识架构：PBKDF2-HMAC-SHA256（60 万次）+ AES-256-GCM，全部在浏览器本地完成。忘记主密码将无法恢复数据——这是安全设计的代价，请妥善保管。
+  Zero-knowledge: PBKDF2-HMAC-SHA256 (600k iterations) + AES-256-GCM, all in your browser. A forgotten master password cannot be recovered — that is the price of real security.</p>
+</footer>
+
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
