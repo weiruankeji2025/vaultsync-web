@@ -41,5 +41,13 @@ const { encryptVault, decryptVault, mergeEntries, generatePassword } = require('
   assert.strictEqual(pw.length, 20);
   assert.notStrictEqual(generatePassword(20), generatePassword(20));
 
-  console.log('ALL TESTS PASSED (6 groups) / 全部测试通过（6 组）');
+  // 7. 恶意 KDF 参数必须被拒绝 / Malicious KDF parameters must be rejected
+  const dos = JSON.parse(JSON.stringify(env));
+  dos.kdf.iterations = 999999999;
+  await assert.rejects(() => decryptVault('correct horse battery staple', dos));
+  const weak = JSON.parse(JSON.stringify(env));
+  weak.kdf.iterations = 1;
+  await assert.rejects(() => decryptVault('correct horse battery staple', weak));
+
+  console.log('ALL TESTS PASSED (7 groups) / 全部测试通过（7 组）');
 })().catch((e) => { console.error(e); process.exit(1); });

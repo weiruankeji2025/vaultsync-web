@@ -37,6 +37,11 @@ function lock() {
   masterPassword = null;
   vault = null;
   editingId = null;
+  // 清除 DOM 中的明文残留 / Wipe plaintext left in the DOM
+  $('entry-list').replaceChildren();
+  $('search').value = '';
+  clearEditor();
+  if (navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
   $('vault-view').classList.add('hidden');
   $('unlock-view').classList.remove('hidden');
   $('master-password').value = '';
@@ -175,6 +180,7 @@ async function pullRemote() {
     return JSON.parse(file.content);
   }
   if (method === 'webdav') {
+    if (!$('dav-url').value.startsWith('https://')) throw new Error('WebDAV 地址必须用 https / WebDAV URL must use https');
     const res = await fetch($('dav-url').value, {
       headers: { Authorization: 'Basic ' + btoa($('dav-user').value + ':' + $('dav-pass').value) },
     });
@@ -208,6 +214,7 @@ async function pushRemote(env) {
     return;
   }
   if (method === 'webdav') {
+    if (!$('dav-url').value.startsWith('https://')) throw new Error('WebDAV 地址必须用 https / WebDAV URL must use https');
     const res = await fetch($('dav-url').value, {
       method: 'PUT',
       headers: {
@@ -296,6 +303,7 @@ $('btn-export').onclick = async () => {
 $('import-file').onchange = async (ev) => {
   const file = ev.target.files[0];
   if (!file) return;
+  if (file.size > 5 * 1048576) return msg('sync-msg', '文件过大（上限 5MB）/ File too large (5MB max)');
   try {
     const env = JSON.parse(await file.text());
     if (env.app !== 'vaultsync-web') throw new Error('文件格式不对 / Invalid file');
