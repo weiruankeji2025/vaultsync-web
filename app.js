@@ -49,10 +49,15 @@ function lock() {
   $('vault-view').classList.add('hidden');
   $('unlock-view').classList.remove('hidden');
   $('master-password').value = '';
+  $('gist-token').value = '';
+  $('dav-pass').value = '';
+  sessionStorage.removeItem('vaultsync.gist-token');
+  sessionStorage.removeItem('vaultsync.dav-pass');
   msg('unlock-msg', '已锁定 / Locked');
 }
 
 function renderEntries() {
+  if (!vault) return;
   const q = $('search').value.trim().toLowerCase();
   const list = $('entry-list');
   list.replaceChildren();
@@ -81,12 +86,13 @@ function renderEntries() {
       actions.appendChild(b);
     };
     mk('复制密码 / Copy password', async () => {
-      await navigator.clipboard.writeText(e.password || '');
+      try { await navigator.clipboard.writeText(e.password || ''); }
+      catch { return msg('vault-msg', '复制失败，请手动复制 / Copy failed'); }
       copiedPassword = true;
       msg('vault-msg', '已复制，30 秒后请粘贴使用 / Copied');
       setTimeout(() => { if (copiedPassword) { navigator.clipboard.writeText('').catch(() => {}); copiedPassword = false; } }, 30000);
     });
-    mk('复制账号 / Copy username', () => navigator.clipboard.writeText(e.username || ''));
+    mk('复制账号 / Copy username', () => navigator.clipboard.writeText(e.username || '').catch(() => msg('vault-msg', '复制失败，请手动复制 / Copy failed')));
     mk('编辑 / Edit', () => startEdit(e));
     mk('删除 / Delete', async () => {
       e.deleted = true;
@@ -125,11 +131,14 @@ async function unlock(create) {
       if (envelope() && !confirm('已有保险库数据，新建将覆盖本地密文。继续？\nExisting vault found. Creating a new one overwrites local ciphertext. Continue?')) return;
       vault = { entries: [] };
       masterPassword = pw;
+      localStorage.removeItem(LS_ENVELOPE); // 新保险库用新盐 / fresh salt for a new vault
       await persist();
     } else {
       const env = envelope();
       if (!env) return msg('unlock-msg', '本地还没有保险库：先拉取同步数据，或新建。/ No local vault: pull first, or create one.');
-      vault = await VaultCrypto.decryptVault(pw, env);
+      const decrypted = await VaultCrypto.decryptVault(pw, env);
+      if (!decrypted || !Array.isArray(decrypted.entries)) throw new Error('bad vault structure');
+      vault = decrypted;
       masterPassword = pw;
     }
     $('unlock-view').classList.add('hidden');
@@ -269,6 +278,22 @@ async function doPush() {
   try {
     if (!vault) return msg('sync-msg', '请先解锁保险库再推送 / Unlock the vault before pushing');
     msg('sync-msg', '推送中… / Pushing…');
+    // 先拉取合并，避免覆盖其他设备未同步的修改（文件方式除外）
+    // Pull & merge first so other devices' changes are not clobbered (except file sync)
+    if ($('sync-method').value !== 'file') {
+      try {
+        const remote = await pullRemote();
+        if (VaultCrypto.validateEnvelope(remote)) {
+          const remoteVault = await VaultCrypto.decryptVault(masterPassword, remote);
+          vault.entries = VaultCrypto.mergeEntries(vault.entries, remoteVault.entries);
+          renderEntries();
+        }
+      } catch (e) {
+        // 远端尚不存在（首次推送）时忽略；其他错误则中止，避免盲目覆盖
+        // Ignore "not found yet" on first push; abort on other errors instead of blind overwrite
+        if (!/HTTP 404|Gist ID/.test(e.message)) throw e;
+      }
+    }
     const env = await persist();
     await pushRemote(env);
     syncSettings(true);
@@ -287,7 +312,7 @@ $('btn-gen').onclick = () => { $('f-password').value = VaultCrypto.generatePassw
 $('btn-cancel-edit').onclick = clearEditor;
 $('btn-save-entry').onclick = async () => {
   const entry = {
-    id: editingId || crypto.randomUUID(),
+    id: editingId || (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)),
     name: $('f-name').value.trim(),
     url: $('f-url').value.trim(),
     username: $('f-username').value.trim(),
