@@ -307,6 +307,17 @@ async function doPush() {
 $('btn-unlock').onclick = () => unlock(false);
 $('btn-create').onclick = () => unlock(true);
 $('btn-lock').onclick = lock;
+$('btn-change-pw').onclick = async () => {
+  if (!vault) return;
+  const next = prompt('输入新主密码（至少 12 位）/ New master password (12+ characters)');
+  if (!next) return;
+  if (next.length < 12) return msg('vault-msg', '新主密码至少 12 位 / New password must be 12+ characters');
+  if (next !== prompt('再输入一次确认 / Enter again to confirm')) return msg('vault-msg', '两次输入不一致 / Passwords do not match');
+  masterPassword = next;
+  localStorage.removeItem(LS_ENVELOPE); // 换新盐重新加密 / re-encrypt with a fresh salt
+  await persist();
+  msg('vault-msg', '主密码已修改，记得推送同步（旧密码将无法解锁云端新数据）/ Master password changed — Push to sync');
+};
 $('search').oninput = renderEntries;
 $('btn-gen').onclick = () => { $('f-password').value = VaultCrypto.generatePassword(20); };
 $('btn-cancel-edit').onclick = clearEditor;

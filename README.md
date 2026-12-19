@@ -66,3 +66,9 @@ Daily flow: Unlock → edit → Push. On another device: Pull → Unlock.
 ## 许可证 / License
 
 MIT — 见 [LICENSE](LICENSE)。/ MIT — see [LICENSE](LICENSE).
+
+## 已知限制 / Known limitations
+
+- iOS Safari 可能在长期不用后清理本地存储，务必开启同步或定期导出加密文件备份。/ iOS Safari may evict local storage after long disuse; enable sync or export encrypted backups regularly.
+- 多设备合并按修改时间取新者，设备时钟偏差过大时可能出现旧数据覆盖新数据，请保持各设备时间准确。/ Merging is last-writer-wins by timestamp; keep device clocks accurate.
+- 主密码修改后需推送同步，其他设备用新密码拉取。/ After changing the master password, Push, then pull on other devices with the new password.
