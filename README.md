@@ -1,5 +1,11 @@
 # VaultSync Web · 密码同步助手
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-blue.svg)](https://weiruankeji2025.github.io/vaultsync-web/)
+[![Zero Knowledge](https://img.shields.io/badge/Zero--Knowledge-AES--256--GCM-purple.svg)](SECURITY.md)
+
+🚀 **在线使用 / Try it now: https://weiruankeji2025.github.io/vaultsync-web/**
+
 **端到端加密、零知识、纯网页的密码同步工具。无需安装 App，打开网页即可在手机与电脑间同步密码；同步介质（GitHub / WebDAV / 文件）永远只看到密文。**
 
 **End-to-end encrypted, zero-knowledge password sync that runs entirely in your browser. No app to install — open the page on phone or desktop and sync; the sync storage (GitHub / WebDAV / file) only ever sees ciphertext.**
