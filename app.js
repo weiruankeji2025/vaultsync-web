@@ -12,12 +12,15 @@ let masterPassword = null;
 let vault = null; // { entries: [...] }
 let editingId = null;
 let lockTimer = null;
+let copiedPassword = false;
 
 const msg = (id, text) => { $(id).textContent = text; };
 const envelope = () => {
   try { return JSON.parse(localStorage.getItem(LS_ENVELOPE) || 'null'); } catch { return null; }
 };
 const saveEnvelope = (env) => localStorage.setItem(LS_ENVELOPE, JSON.stringify(env));
+// 支持中文等非 ASCII 凭据的 Basic 认证编码 / Unicode-safe Basic auth encoding
+const basicAuth = (user, pass) => 'Basic ' + btoa(String.fromCharCode(...new TextEncoder().encode(user + ':' + pass)));
 
 function armAutoLock() {
   clearTimeout(lockTimer);
@@ -41,7 +44,8 @@ function lock() {
   $('entry-list').replaceChildren();
   $('search').value = '';
   clearEditor();
-  if (navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
+  if (copiedPassword && navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
+  copiedPassword = false;
   $('vault-view').classList.add('hidden');
   $('unlock-view').classList.remove('hidden');
   $('master-password').value = '';
@@ -78,8 +82,9 @@ function renderEntries() {
     };
     mk('复制密码 / Copy password', async () => {
       await navigator.clipboard.writeText(e.password || '');
+      copiedPassword = true;
       msg('vault-msg', '已复制，30 秒后请粘贴使用 / Copied');
-      setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), 30000);
+      setTimeout(() => { if (copiedPassword) { navigator.clipboard.writeText('').catch(() => {}); copiedPassword = false; } }, 30000);
     });
     mk('复制账号 / Copy username', () => navigator.clipboard.writeText(e.username || ''));
     mk('编辑 / Edit', () => startEdit(e));
@@ -177,12 +182,18 @@ async function pullRemote() {
     const gist = await res.json();
     const file = gist.files['vaultsync.json'];
     if (!file) throw new Error('Gist 里没有 vaultsync.json / vaultsync.json not found in gist');
+    // 大文件会被 API 截断，需走 raw_url / Large files are truncated by the API; use raw_url
+    if (file.truncated && file.raw_url) {
+      const raw = await fetch(file.raw_url, { headers: { Authorization: 'Bearer ' + $('gist-token').value } });
+      if (!raw.ok) throw new Error('GitHub 返回 HTTP ' + raw.status);
+      return raw.json();
+    }
     return JSON.parse(file.content);
   }
   if (method === 'webdav') {
     if (!$('dav-url').value.startsWith('https://')) throw new Error('WebDAV 地址必须用 https / WebDAV URL must use https');
     const res = await fetch($('dav-url').value, {
-      headers: { Authorization: 'Basic ' + btoa($('dav-user').value + ':' + $('dav-pass').value) },
+      headers: { Authorization: basicAuth($('dav-user').value, $('dav-pass').value) },
     });
     if (!res.ok) throw new Error('WebDAV 返回 HTTP ' + res.status);
     return res.json();
@@ -218,7 +229,7 @@ async function pushRemote(env) {
     const res = await fetch($('dav-url').value, {
       method: 'PUT',
       headers: {
-        Authorization: 'Basic ' + btoa($('dav-user').value + ':' + $('dav-pass').value),
+        Authorization: basicAuth($('dav-user').value, $('dav-pass').value),
         'Content-Type': 'application/json',
       },
       body: content,
@@ -235,6 +246,7 @@ async function doPull() {
   try {
     msg('sync-msg', '拉取中… / Pulling…');
     const remote = await pullRemote();
+    if (!VaultCrypto.validateEnvelope(remote)) throw new Error('远端数据不是有效的保险库 / Remote data is not a valid vault');
     if (vault && masterPassword) {
       const remoteVault = await VaultCrypto.decryptVault(masterPassword, remote);
       vault.entries = VaultCrypto.mergeEntries(vault.entries, remoteVault.entries);
@@ -242,6 +254,9 @@ async function doPull() {
       renderEntries();
       msg('sync-msg', '拉取并合并完成，记得再推送一次让云端也最新 / Pulled & merged; Push once to update the cloud copy');
     } else {
+      if (envelope() && !confirm('本地已有保险库，拉取将覆盖本地密文（未推送的修改会丢失）。继续？\nLocal vault exists; pulling overwrites it (unpushed changes will be lost). Continue?')) {
+        return msg('sync-msg', '已取消拉取 / Pull cancelled');
+      }
       saveEnvelope(remote);
       msg('sync-msg', '拉取完成，输入主密码解锁 / Pulled. Enter master password to unlock');
     }
@@ -306,7 +321,8 @@ $('import-file').onchange = async (ev) => {
   if (file.size > 5 * 1048576) return msg('sync-msg', '文件过大（上限 5MB）/ File too large (5MB max)');
   try {
     const env = JSON.parse(await file.text());
-    if (env.app !== 'vaultsync-web') throw new Error('文件格式不对 / Invalid file');
+    if (!VaultCrypto.validateEnvelope(env)) throw new Error('文件格式不对 / Invalid file');
+    if (envelope() && !confirm('本地已有保险库，导入将覆盖本地密文。继续？\nLocal vault exists; importing overwrites it. Continue?')) return;
     saveEnvelope(env);
     msg('sync-msg', '导入完成，输入主密码解锁 / Imported. Enter master password to unlock');
   } catch (e) {

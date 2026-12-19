@@ -1,7 +1,7 @@
 // VaultSync Web 测试 / Tests — 运行 / run: node test.js
 'use strict';
 const assert = require('assert');
-const { encryptVault, decryptVault, mergeEntries, generatePassword } = require('./crypto.js');
+const { encryptVault, decryptVault, validateEnvelope, mergeEntries, generatePassword } = require('./crypto.js');
 
 (async () => {
   const vault = { entries: [{ id: '1', name: 'GitHub', username: 'me', password: 's3cret!', updatedAt: 1 }] };
@@ -49,5 +49,11 @@ const { encryptVault, decryptVault, mergeEntries, generatePassword } = require('
   weak.kdf.iterations = 1;
   await assert.rejects(() => decryptVault('correct horse battery staple', weak));
 
-  console.log('ALL TESTS PASSED (7 groups) / 全部测试通过（7 组）');
+  // 8. 信封校验 / Envelope validation
+  assert.strictEqual(validateEnvelope(env), true);
+  assert.strictEqual(validateEnvelope(null), false);
+  assert.strictEqual(validateEnvelope({ app: 'vaultsync-web', version: 1 }), false);
+  assert.strictEqual(validateEnvelope(dos), false);
+
+  console.log('ALL TESTS PASSED (8 groups) / 全部测试通过（8 组）');
 })().catch((e) => { console.error(e); process.exit(1); });

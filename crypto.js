@@ -56,17 +56,22 @@
 
   // 解密；密码错误或密文被篡改都会抛错（AES-GCM 认证）
   // Decrypt; wrong password or tampering throws (AES-GCM authentication)
-  async function decryptVault(password, envelope) {
+  function validateEnvelope(envelope) {
     if (!envelope || envelope.app !== 'vaultsync-web' || envelope.version !== 1 ||
-        !envelope.kdf || !envelope.cipher) {
-      throw new Error('不是有效的 VaultSync 保险库文件 / Not a valid VaultSync vault');
-    }
+        !envelope.kdf || !envelope.cipher) return false;
     // 校验 KDF 参数范围：防恶意文件用超大迭代数卡死页面，也防降级弱参数
     // Bound KDF parameters: prevents DoS via huge iteration counts and weak-parameter downgrade
     const it = envelope.kdf.iterations;
-    if (!Number.isInteger(it) || it < 100000 || it > 5000000 ||
-        unb64(envelope.kdf.salt).length < 16 || unb64(envelope.cipher.iv).length !== 12) {
-      throw new Error('保险库参数异常 / Invalid vault parameters');
+    try {
+      return Number.isInteger(it) && it >= 100000 && it <= 5000000 &&
+        unb64(envelope.kdf.salt).length >= 16 && unb64(envelope.cipher.iv).length === 12 &&
+        unb64(envelope.cipher.data).length > 16;
+    } catch { return false; }
+  }
+
+  async function decryptVault(password, envelope) {
+    if (!validateEnvelope(envelope)) {
+      throw new Error('不是有效的 VaultSync 保险库文件 / Not a valid VaultSync vault');
     }
     const key = await deriveKey(password, unb64(envelope.kdf.salt), envelope.kdf.iterations);
     const plain = await subtle.decrypt(
@@ -109,7 +114,7 @@
     return out.join('');
   }
 
-  const api = { encryptVault, decryptVault, mergeEntries, generatePassword, KDF_ITERATIONS };
+  const api = { encryptVault, decryptVault, validateEnvelope, mergeEntries, generatePassword, KDF_ITERATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.VaultCrypto = api;
 })(typeof window !== 'undefined' ? window : globalThis);

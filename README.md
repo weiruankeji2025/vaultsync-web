@@ -37,8 +37,8 @@ npx serve .
 ```
 
 ### 同步设置 / Sync setup
-1. **GitHub Gist**：在 GitHub 创建一个仅含 `gist` 权限的 Token，填入页面，点「推送」自动创建私有 Gist；在另一台设备填入同一 Token 与 Gist ID，点「拉取」。
-   Create a GitHub token with only the `gist` scope, paste it, press Push to create a secret gist; on another device enter the same token + Gist ID and press Pull.
+1. **GitHub Gist**：在 GitHub 创建一个仅含 `gist` 权限的 Token，填入页面，点「推送」自动创建 secret Gist（知道链接的人可访问，但内容是密文）；在另一台设备填入同一 Token 与 Gist ID，点「拉取」。
+   Create a GitHub token with only the `gist` scope, paste it, press Push to create a secret gist (anyone with the link can fetch it, but it is ciphertext); on another device enter the same token + Gist ID and press Pull.
 2. **WebDAV**：填入坚果云 / Nextcloud 等的 WebDAV 文件地址与应用密码，推送/拉取即可。注意目标服务器需允许跨域（CORS）。
    Enter your WebDAV file URL (Nutstore/Nextcloud…) and app password. The server must allow CORS.
 3. **加密文件**：导出 `vaultsync-encrypted.json`，通过任意渠道（网盘、邮件、U 盘）传到另一台设备导入。文件本身是密文，可放心传输。
